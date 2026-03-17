@@ -22,6 +22,36 @@ const potentialColor = (v: string) =>
   v === 'moyen' ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' :
   'bg-red-500/20 text-red-400 border-red-500/30';
 
+const evidenceStatusMeta = {
+  provided: {
+    label: 'Présent',
+    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+  },
+  unclear: {
+    label: 'À confirmer',
+    className: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+  },
+  missing: {
+    label: 'Manquant',
+    className: 'border-red-500/30 bg-red-500/10 text-red-300',
+  },
+} satisfies Record<GteFiche['evidence']['items'][number]['status'], { label: string; className: string }>;
+
+const evidenceReadinessMeta = {
+  insufficient: {
+    label: 'Insuffisant',
+    className: 'border-red-500/30 bg-red-500/10 text-red-300',
+  },
+  partial: {
+    label: 'Partiel',
+    className: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+  },
+  ready_for_review: {
+    label: 'Prêt pour revue',
+    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+  },
+} satisfies Record<GteFiche['evidence']['readiness'], { label: string; className: string }>;
+
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
   const empty = !value || value === 'non renseigné';
   return (
@@ -82,6 +112,39 @@ function ReviewTextBlock({ label, value }: { label: string; value: string }) {
       <p className={`text-sm leading-6 ${empty ? 'text-muted-foreground italic' : 'text-foreground'}`}>
         {empty ? 'non renseigné' : value}
       </p>
+    </div>
+  );
+}
+
+function EvidenceBlock({ evidence }: { evidence: GteFiche['evidence'] }) {
+  const readinessMeta = evidenceReadinessMeta[evidence.readiness];
+
+  return (
+    <div className="rounded-md border border-border bg-muted/20 p-3 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground uppercase tracking-wide font-medium">Objet Evidence</span>
+        <Badge variant="outline" className={`text-xs border ${readinessMeta.className}`}>
+          {readinessMeta.label}
+        </Badge>
+      </div>
+      <p className="text-sm leading-6 text-foreground">{evidence.summary}</p>
+      <div className="space-y-2">
+        {evidence.items.map((item) => {
+          const statusMeta = evidenceStatusMeta[item.status];
+
+          return (
+            <div key={item.label} className="flex items-start justify-between gap-3 rounded-md border border-border bg-background/40 px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-foreground">{item.label}</p>
+                <p className="text-xs leading-5 text-muted-foreground">{item.note}</p>
+              </div>
+              <Badge variant="outline" className={`shrink-0 border text-xs ${statusMeta.className}`}>
+                {statusMeta.label}
+              </Badge>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -212,6 +275,7 @@ export default function GteFicheView({ fiche }: { fiche: GteFiche }) {
             <div className="grid grid-cols-1 gap-3">
               <ReviewTextBlock label="Note de revue" value={fiche.review_note} />
               <ReviewTextBlock label="Justification de validation" value={fiche.validation_rationale} />
+              <EvidenceBlock evidence={fiche.evidence} />
             </div>
           </div>
           <div>

@@ -1,0 +1,15 @@
+{
+  "integrations": {
+    "demo-gte-storage": {
+      "type": "googlesheets",
+      "connectionId": "svc_example_google_sheets",
+      "spreadsheet": "demo_gte_sheet_name"
+    },
+    "openai": {
+      "type": "openai",
+      "connectionId": "svc_example_openai",
+      "model": "gpt-5"
+    }
+  },
+  "accessMode": "internal"
+}

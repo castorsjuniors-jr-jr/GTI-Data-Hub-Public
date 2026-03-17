@@ -70,6 +70,36 @@ const evidenceStrengthMeta: Record<string, { label: string; tone: StatusTone }> 
   strong: { label: 'Strong', tone: 'emerald' },
 };
 
+const evidenceItemStatusMeta = {
+  provided: {
+    label: 'Présent',
+    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+  },
+  unclear: {
+    label: 'À confirmer',
+    className: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+  },
+  missing: {
+    label: 'Manquant',
+    className: 'border-red-500/30 bg-red-500/10 text-red-300',
+  },
+} satisfies Record<NonNullable<Entry['evidence']>['items'][number]['status'], { label: string; className: string }>;
+
+const evidenceReadinessMeta = {
+  insufficient: {
+    label: 'Insuffisant',
+    className: 'border-red-500/30 bg-red-500/10 text-red-300',
+  },
+  partial: {
+    label: 'Partiel',
+    className: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+  },
+  ready_for_review: {
+    label: 'Prêt pour revue',
+    className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+  },
+} satisfies Record<NonNullable<Entry['evidence']>['readiness'], { label: string; className: string }>;
+
 const confidenceBadge = (v?: string) =>
   v === 'élevé' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' :
   v === 'moyen' ? 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30' :
@@ -160,6 +190,43 @@ function MarkdownBlock({ label, value }: { label: string; value?: string }) {
       ) : (
         <Markdown className="text-xs leading-6 text-foreground">{value ?? ''}</Markdown>
       )}
+    </div>
+  );
+}
+
+function EvidencePanel({ evidence }: { evidence?: Entry['evidence'] }) {
+  if (!evidence) {
+    return <ReviewText label="Objet Evidence" value="non renseigné" />;
+  }
+
+  const readinessMeta = evidenceReadinessMeta[evidence.readiness];
+
+  return (
+    <div className="rounded-md border border-border bg-muted/20 p-3 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">Objet Evidence</span>
+        <Badge variant="outline" className={`text-xs border ${readinessMeta.className}`}>
+          {readinessMeta.label}
+        </Badge>
+      </div>
+      <p className="text-xs leading-6 text-foreground">{evidence.summary}</p>
+      <div className="space-y-2">
+        {evidence.items.map((item) => {
+          const statusMeta = evidenceItemStatusMeta[item.status];
+
+          return (
+            <div key={item.label} className="flex items-start justify-between gap-3 rounded-md border border-border bg-background/40 px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-foreground">{item.label}</p>
+                <p className="text-xs leading-5 text-muted-foreground">{item.note}</p>
+              </div>
+              <Badge variant="outline" className={`shrink-0 border text-xs ${statusMeta.className}`}>
+                {statusMeta.label}
+              </Badge>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -291,6 +358,7 @@ function EntryCard({ entry }: { entry: Entry }) {
               </div>
               <ReviewText label="Note de revue" value={entry.reviewNote} />
               <ReviewText label="Justification de validation" value={entry.validationRationale} />
+              <EvidencePanel evidence={entry.evidence} />
             </div>
           </SectionBlock>
 

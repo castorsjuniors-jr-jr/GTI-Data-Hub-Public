@@ -6,6 +6,30 @@ const reviewStatusSchema = z.enum(['pending', 'in_review', 'accepted', 'rejected
 const prerequisiteStatusSchema = z.enum(['not_checked', 'scan', 'seal', 'other_certification', 'missing']);
 const publicationStatusSchema = z.enum(['draft', 'ready_for_guide', 'published', 'archived']);
 const evidenceStrengthSchema = z.enum(['weak', 'mixed', 'strong']);
+const evidenceItemStatusSchema = z.enum(['provided', 'unclear', 'missing']);
+const evidenceReadinessSchema = z.enum(['insufficient', 'partial', 'ready_for_review']);
+const evidenceItemSchema = z.object({
+  label: z.string(),
+  status: evidenceItemStatusSchema,
+  note: z.string(),
+});
+const evidenceObjectSchema = z.object({
+  summary: z.string(),
+  readiness: evidenceReadinessSchema,
+  items: z.array(evidenceItemSchema),
+});
+
+function parseEvidenceObject(value: unknown) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    return undefined;
+  }
+
+  try {
+    return evidenceObjectSchema.parse(JSON.parse(value));
+  } catch {
+    return undefined;
+  }
+}
 
 export default createEndpoint({
   description: 'Read all GTE source entries from Feuille 1',
@@ -47,6 +71,7 @@ export default createEndpoint({
       prerequisiteStatus: prerequisiteStatusSchema.optional(),
       publicationStatus: publicationStatusSchema.optional(),
       evidenceStrength: evidenceStrengthSchema.optional(),
+      evidence: evidenceObjectSchema.optional(),
       reviewNote: z.string().optional(),
       validationRationale: z.string().optional(),
       rawLabelsOrBrands: z.string().optional(),
@@ -96,6 +121,7 @@ export default createEndpoint({
       prerequisiteStatus: r.prerequisiteStatus,
       publicationStatus: r.publicationStatus,
       evidenceStrength: r.evidenceStrength,
+      evidence: parseEvidenceObject(r.evidenceObject),
       reviewNote: r.reviewNote,
       validationRationale: r.validationRationale,
       rawLabelsOrBrands: r.rawLabelsOrBrands,

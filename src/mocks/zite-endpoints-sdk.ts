@@ -2,6 +2,22 @@ export type ProcessGteInputType = {
   formSubmission: string;
 };
 
+export type EvidenceItemStatusType = 'provided' | 'unclear' | 'missing';
+
+export type EvidenceItemType = {
+  label: string;
+  status: EvidenceItemStatusType;
+  note: string;
+};
+
+export type EvidenceReadinessType = 'insufficient' | 'partial' | 'ready_for_review';
+
+export type EvidenceObjectType = {
+  summary: string;
+  readiness: EvidenceReadinessType;
+  items: EvidenceItemType[];
+};
+
 export type ProcessGteOutputType = {
   gte_title: string;
   experience_type_code: string;
@@ -33,6 +49,7 @@ export type ProcessGteOutputType = {
   prerequisite_status: 'not_checked' | 'scan' | 'seal' | 'other_certification' | 'missing';
   publication_status: 'draft' | 'ready_for_guide' | 'published' | 'archived';
   evidence_strength: 'weak' | 'mixed' | 'strong';
+  evidence: EvidenceObjectType;
   fields_missing: string[];
   fields_ambiguous: string[];
   next_data_to_collect: string[];
@@ -79,6 +96,7 @@ export type SaveGteInputType = {
   prerequisiteStatus?: 'not_checked' | 'scan' | 'seal' | 'other_certification' | 'missing';
   publicationStatus?: 'draft' | 'ready_for_guide' | 'published' | 'archived';
   evidenceStrength?: 'weak' | 'mixed' | 'strong';
+  evidenceObject?: string;
   reviewNote?: string;
   validationRationale?: string;
   rawLabelsOrBrands?: string;
@@ -132,6 +150,8 @@ export type GetGteEntriesOutputType = {
     prerequisiteStatus?: 'not_checked' | 'scan' | 'seal' | 'other_certification' | 'missing';
     publicationStatus?: 'draft' | 'ready_for_guide' | 'published' | 'archived';
     evidenceStrength?: 'weak' | 'mixed' | 'strong';
+    evidenceObject?: string;
+    evidence?: EvidenceObjectType;
     reviewNote?: string;
     validationRationale?: string;
     rawLabelsOrBrands?: string;
@@ -245,6 +265,112 @@ function parseDuration(value: string) {
   return { min: digits[0] ?? null, max: null };
 }
 
+function hasObservedText(value: string) {
+  return Boolean(value && value !== 'non renseigné');
+}
+
+function buildEvidenceItems({
+  organizationName,
+  destinationName,
+  description,
+  durationMin,
+  bookingUrl,
+  sustainability,
+}: {
+  organizationName: string;
+  destinationName: string;
+  description: string;
+  durationMin: number | null;
+  bookingUrl: string;
+  sustainability: string;
+}): EvidenceItemType[] {
+  const descriptionStatus: EvidenceItemStatusType =
+    !hasObservedText(description) ? 'missing' :
+    description.length < 60 ? 'unclear' :
+    'provided';
+
+  return [
+    {
+      label: 'Ancrage opérateur',
+      status: hasObservedText(organizationName) ? 'provided' : 'missing',
+      note: hasObservedText(organizationName)
+        ? 'Nom de la structure opératrice observé dans l’entrée.'
+        : 'Nom de la structure opératrice non confirmé.',
+    },
+    {
+      label: 'Ancrage territorial',
+      status: hasObservedText(destinationName) ? 'provided' : 'missing',
+      note: hasObservedText(destinationName)
+        ? 'Destination ou commune repérée dans l’entrée.'
+        : 'Ancrage territorial insuffisamment documenté.',
+    },
+    {
+      label: 'Description factuelle',
+      status: descriptionStatus,
+      note:
+        descriptionStatus === 'provided'
+          ? 'Description suffisamment factuelle pour une première lecture.'
+          : descriptionStatus === 'unclear'
+          ? 'Description présente mais encore trop courte ou générique pour une revue solide.'
+          : 'Description factuelle absente.',
+    },
+    {
+      label: 'Durée observée',
+      status: durationMin != null ? 'provided' : 'missing',
+      note: durationMin != null
+        ? 'Durée minimale observée dans l’entrée.'
+        : 'Durée non confirmée.',
+    },
+    {
+      label: 'Modalité de réservation',
+      status: hasObservedText(bookingUrl) ? 'provided' : 'missing',
+      note: hasObservedText(bookingUrl)
+        ? 'Lien ou référence de réservation présent.'
+        : 'Aucun lien ou mode de réservation exploitable.',
+    },
+    {
+      label: 'Éléments de durabilité',
+      status: hasObservedText(sustainability) ? 'unclear' : 'missing',
+      note: hasObservedText(sustainability)
+        ? 'Une mention de durabilité existe, mais elle reste déclarative à ce stade.'
+        : 'Aucun élément exploitable de durabilité n’est documenté.',
+    },
+  ];
+}
+
+function buildEvidenceObject(
+  items: EvidenceItemType[],
+  priorityDataGaps: string[],
+  classificationConfidence: string,
+): EvidenceObjectType {
+  const provided = items.filter((item) => item.status === 'provided').map((item) => item.label.toLowerCase());
+  const unclear = items.filter((item) => item.status === 'unclear').map((item) => item.label.toLowerCase());
+  const missing = items.filter((item) => item.status === 'missing').map((item) => item.label.toLowerCase());
+
+  const readiness: EvidenceReadinessType =
+    priorityDataGaps.length > 0 ? 'insufficient' :
+    unclear.length > 0 || missing.length > 0 || classificationConfidence !== 'élevé' ? 'partial' :
+    'ready_for_review';
+
+  const summaryParts = [
+    readiness === 'insufficient'
+      ? 'Base probante insuffisante pour une revue crédible.'
+      : readiness === 'partial'
+      ? 'Base probante partielle, exploitable pour une revue prudente.'
+      : 'Base probante structurée pour une revue humaine.',
+    provided.length > 0 ? `Éléments observés : ${provided.join(', ')}.` : '',
+    unclear.length > 0 ? `Éléments à confirmer : ${unclear.join(', ')}.` : '',
+    missing.length > 0 ? `Éléments absents : ${missing.join(', ')}.` : '',
+    classificationConfidence !== 'élevé' ? 'La classification reste à confirmer.' : '',
+  ].filter(Boolean);
+
+  return {
+    summary: summaryParts.join(' '),
+    readiness,
+    items,
+  };
+}
+
 function buildInternalStructuredSummary(result: ProcessGteOutputType, description: string) {
   return [
     `## ${result.gte_title}`,
@@ -254,6 +380,7 @@ function buildInternalStructuredSummary(result: ProcessGteOutputType, descriptio
     `**Organisation** : ${result.organization_name}`,
     `**Ancrage territorial** : ${result.destination_name} (${result.region_name})`,
     `**Modalités observées** : ${description}`,
+    `**Base probante** : ${result.evidence.summary}`,
     '',
     `**Vigilances** : ${result.validation_rationale}`,
     '',
@@ -287,17 +414,28 @@ function firstNonEmpty(values: string[]) {
   return values.find((value) => value && value !== 'non renseigné') ?? 'non renseigné';
 }
 
-function buildEvidenceNeeded(fieldsMissing: string[], bookingUrl: string, classificationConfidence: string) {
-  const evidence = new Set<string>();
+function buildEvidenceNeeded(
+  fieldsMissing: string[],
+  bookingUrl: string,
+  classificationConfidence: string,
+  evidenceObject: EvidenceObjectType,
+) {
+  const needed = new Set<string>();
 
-  if (fieldsMissing.includes('organization_name')) evidence.add('Nom de la structure opératrice');
-  if (fieldsMissing.includes('destination_name')) evidence.add('Localisation ou commune précise');
-  if (fieldsMissing.includes('description')) evidence.add('Description factuelle de l’expérience');
-  if (fieldsMissing.includes('duration_min_minutes')) evidence.add('Durée confirmée de l’expérience');
-  if (bookingUrl === 'non renseigné') evidence.add('Modalités ou lien de réservation');
-  if (classificationConfidence !== 'élevé') evidence.add('Éléments descriptifs permettant de confirmer la classification');
+  if (fieldsMissing.includes('organization_name')) needed.add('Nom de la structure opératrice');
+  if (fieldsMissing.includes('destination_name')) needed.add('Localisation ou commune précise');
+  if (fieldsMissing.includes('description')) needed.add('Description factuelle de l’expérience');
+  if (fieldsMissing.includes('duration_min_minutes')) needed.add('Durée confirmée de l’expérience');
+  if (bookingUrl === 'non renseigné') needed.add('Modalités ou lien de réservation');
+  if (classificationConfidence !== 'élevé') needed.add('Éléments descriptifs permettant de confirmer la classification');
+  if (evidenceObject.items.some((item) => item.label === 'Description factuelle' && item.status === 'unclear')) {
+    needed.add('Description plus précise du déroulé de l’expérience');
+  }
+  if (evidenceObject.items.some((item) => item.label === 'Éléments de durabilité' && item.status !== 'provided')) {
+    needed.add('Éléments vérifiables sur la durabilité');
+  }
 
-  return Array.from(evidence);
+  return Array.from(needed);
 }
 
 export async function processGte({ formSubmission }: ProcessGteInputType): Promise<ProcessGteOutputType> {
@@ -339,18 +477,32 @@ export async function processGte({ formSubmission }: ProcessGteInputType): Promi
 
   const classificationConfidence = fieldsMissing.length <= 1 ? 'élevé' : fieldsMissing.length <= 3 ? 'moyen' : 'faible';
   const priorityDataGaps = fieldsMissing.slice(0, 3);
-  const evidenceNeeded = buildEvidenceNeeded(fieldsMissing, bookingUrl, classificationConfidence);
-  const reviewStatus = priorityDataGaps.length > 0 || evidenceNeeded.length > 0 ? 'needs_more_evidence' : 'pending';
-  const validationRationale = priorityDataGaps.length > 0
-    ? 'Validation non proposée à ce stade : des données prioritaires manquent encore pour confirmer la fiche.'
-    : evidenceNeeded.length > 0
-    ? 'Le statut reste en revue car des preuves ou justificatifs sont encore attendus.'
-    : 'La structure est cohérente mais reste à relire avant décision finale.';
-  const reviewNote = priorityDataGaps.length > 0
-    ? `Revue initiale : ${priorityDataGaps.join(', ')} à compléter avant validation.`
-    : evidenceNeeded.length > 0
-    ? `Revue initiale : demander ${evidenceNeeded.join(', ')}.`
-    : 'Revue initiale : fiche structurée, sans blocage majeur identifié à ce stade.';
+  const evidenceItems = buildEvidenceItems({
+    organizationName,
+    destinationName,
+    description,
+    durationMin: duration.min,
+    bookingUrl,
+    sustainability,
+  });
+  const evidence = buildEvidenceObject(evidenceItems, priorityDataGaps, classificationConfidence);
+  const evidenceNeeded = buildEvidenceNeeded(fieldsMissing, bookingUrl, classificationConfidence, evidence);
+  const reviewStatus =
+    evidence.readiness === 'insufficient' ? 'needs_more_evidence' :
+    evidence.readiness === 'partial' ? 'in_review' :
+    'pending';
+  const validationRationale =
+    evidence.readiness === 'insufficient'
+      ? 'Validation non proposée à ce stade : la base probante reste insuffisante sur plusieurs éléments clés.'
+      : evidence.readiness === 'partial'
+      ? 'La fiche peut entrer en revue, mais plusieurs éléments restent à confirmer avant toute validation.'
+      : 'La base probante observée est structurée pour une revue humaine, sans décision finale automatique.';
+  const reviewNote =
+    evidence.readiness === 'insufficient'
+      ? `Revue initiale : base probante insuffisante, compléter ${evidenceNeeded.join(', ')}.`
+      : evidence.readiness === 'partial'
+      ? `Revue initiale : base probante partielle, confirmer ${evidenceNeeded.join(', ')}.`
+      : 'Revue initiale : éléments structurés pour une revue humaine prudente.';
 
   const result: ProcessGteOutputType = {
     gte_title: gteTitle,
@@ -382,10 +534,14 @@ export async function processGte({ formSubmission }: ProcessGteInputType): Promi
     review_status: reviewStatus,
     prerequisite_status: 'not_checked',
     publication_status: 'draft',
-    evidence_strength: 'mixed',
+    evidence_strength:
+      evidence.readiness === 'insufficient' ? 'weak' :
+      evidence.readiness === 'partial' ? 'mixed' :
+      'strong',
+    evidence,
     fields_missing: fieldsMissing,
     fields_ambiguous: fieldsAmbiguous,
-    next_data_to_collect: fieldsMissing.length > 0 ? fieldsMissing : ['preuves de qualité', 'modalités de réservation'],
+    next_data_to_collect: evidenceNeeded.length > 0 ? evidenceNeeded : fieldsMissing,
     review_note: reviewNote,
     validation_rationale: validationRationale,
     priority_data_gaps: priorityDataGaps,
@@ -414,5 +570,22 @@ export async function saveGte(input: SaveGteInputType): Promise<SaveGteOutputTyp
 }
 
 export async function getGteEntries(_: Record<string, unknown> = {}): Promise<GetGteEntriesOutputType> {
-  return { entries: readEntries() };
+  const entries = readEntries().map((entry) => {
+    let evidence: EvidenceObjectType | undefined;
+
+    if (typeof entry.evidenceObject === 'string') {
+      try {
+        evidence = JSON.parse(entry.evidenceObject) as EvidenceObjectType;
+      } catch {
+        evidence = undefined;
+      }
+    }
+
+    return {
+      ...entry,
+      evidence,
+    };
+  });
+
+  return { entries };
 }

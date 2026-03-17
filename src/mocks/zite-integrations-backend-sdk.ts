@@ -1,4 +1,4 @@
-type EndpointConfig<TInput = unknown, TOutput = unknown> = {
+type EndpointConfig<TInput = any, TOutput = any> = {
   description?: string;
   inputSchema?: unknown;
   outputSchema?: unknown;
@@ -7,35 +7,51 @@ type EndpointConfig<TInput = unknown, TOutput = unknown> = {
 
 const inMemoryRows: Array<Record<string, unknown> & { id: number }> = [];
 
-export function createEndpoint<TInput = unknown, TOutput = unknown>(config: EndpointConfig<TInput, TOutput>) {
+export function createEndpoint<TInput = any, TOutput = any>(config: EndpointConfig<TInput, TOutput>) {
   return config;
 }
 
 export class Feuille1 {
-  static async findAll() {
+  static async findAll(_: { offset?: number; limit?: number } = {}) {
     return inMemoryRows;
   }
 
-  static async create({ data }: { data: Record<string, unknown> }) {
-    const row = { id: inMemoryRows.length + 1, ...data };
-    inMemoryRows.push(row);
-    return row;
+  static async create({ data, row }: { data?: Record<string, unknown>; row?: Record<string, unknown> }) {
+    const payload = row ?? data ?? {};
+    const createdRow = { id: inMemoryRows.length + 1, ...payload };
+    inMemoryRows.push(createdRow);
+    return createdRow;
   }
 
-  static async update({ id, data }: { id: number; data: Record<string, unknown> }) {
-    const index = inMemoryRows.findIndex((row) => row.id === id);
+  static async update({
+    id,
+    data,
+    row,
+  }: {
+    id: number;
+    data?: Record<string, unknown>;
+    row?: Record<string, unknown>;
+  }) {
+    const payload = row ?? data ?? {};
+    const index = inMemoryRows.findIndex((existingRow) => existingRow.id === id);
     if (index >= 0) {
-      inMemoryRows[index] = { ...inMemoryRows[index], ...data };
+      inMemoryRows[index] = { ...inMemoryRows[index], ...payload };
       return inMemoryRows[index];
     }
-    const row = { id, ...data };
-    inMemoryRows.push(row);
-    return row;
+    const createdRow = { id, ...payload };
+    inMemoryRows.push(createdRow);
+    return createdRow;
   }
 }
 
 export class OpenAIGpt5 {
-  static async generateObject<TOutput>({ responseFormat }: { responseFormat: TOutput }) {
+  static async generateObject<TOutput>({
+    responseFormat,
+  }: {
+    systemPrompt?: string;
+    prompt?: string;
+    responseFormat: TOutput;
+  }) {
     return responseFormat;
   }
 }

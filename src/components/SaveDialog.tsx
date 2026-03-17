@@ -69,6 +69,7 @@ export default function SaveDialog({ fiche, rawInput, onClose }: Props) {
         prerequisiteStatus: fiche.prerequisite_status,
         publicationStatus: fiche.publication_status,
         evidenceStrength: fiche.evidence_strength,
+        evidenceObject: JSON.stringify(fiche.evidence),
         reviewNote: fiche.review_note,
         validationRationale: fiche.validation_rationale,
         rawOfferSummary: rawInput,
