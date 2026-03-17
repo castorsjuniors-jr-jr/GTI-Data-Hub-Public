@@ -1,0 +1,52 @@
+{
+  "version": "1.0",
+  "generatedAt": "2026-03-17T11:43:27.831Z",
+  "integrations": {
+    "tab-corsica-good-travel-experiences": {
+      "idMappings": {
+        "spreadsheet": "1Qh3MF1G3jhqHmgNe6gEBfPU08kyFWIXjYpHIZKeFN-M",
+        "tables": {
+          "Feuille1": "0"
+        },
+        "fields": {
+          "Feuille1": {
+            "gteId": "9b67047a-2739-4261-b440-40138265878c",
+            "gteTitle": "0a75ff7c-35fd-4b58-aa41-55948c936cc8",
+            "gteShortDescription": "12c06772-8211-4c13-bc1e-6871d761269c",
+            "experienceTypeCode": "97078512-e3c1-43ac-8911-282d9464682c",
+            "primaryTheme": "b0d92ad5-3777-4e46-b46e-2d06d0b0789d",
+            "subFamily": "1be9aed5-b1a0-4226-8427-13732fa9bb88",
+            "standardExperienceType": "f996875a-fae2-43d4-8590-c1398542d08a",
+            "classificationConfidence": "d9170604-df5a-469f-aee9-54156eee631a",
+            "organizationName": "3addf25a-a338-4f16-a373-3a78d8d33dc8",
+            "destinationName": "2c0b0dfc-60e0-4d70-82b7-2d86ec16ee9a",
+            "locationMode": "7d6411be-e0cd-47c6-852d-03e2345c83c7",
+            "countryCode": "6935d6fb-8915-4411-b93f-6fc365d42814",
+            "regionName": "a7cabca6-73df-4ea2-8c01-8ddb31adaeaf",
+            "latitude": "0ab22be4-db5e-4208-bf69-dfa6abe477cf",
+            "longitude": "4656b5fa-56b5-4023-bfc8-e7bbb2bca5da",
+            "durationMinMinutes": "9dfde045-4593-4538-91f0-5a717798fd94",
+            "durationMaxMinutes": "872a6c01-06d1-4182-a4c9-d4678362380b",
+            "guidanceMode": "b6a1a1af-82ed-4bf8-bf90-2f1e3db633cd",
+            "bookingMode": "6de49477-5461-45da-9bc6-976de5124f61",
+            "bookingUrl": "318a6c95-c074-48c2-ada5-0f8224f17c85",
+            "languagesAvailable": "80b6ca5c-1062-4473-a54e-253a4ba0bad9",
+            "seasonality": "f39e54f9-8816-4227-80e7-d60914835010",
+            "accessibilityNotes": "8f82f861-89db-40b9-ac22-113a677c38ca",
+            "sustainabilitySummary": "7914cf55-022b-4926-b85e-8a72787d5a00",
+            "objectType": "dd1cb7d1-02ed-48c4-8af9-51fc18c550fc",
+            "objectsRequired": "5c43f502-aea2-43b2-8ceb-b2e1e29515ec",
+            "standardizationPotential": "8e3fe9c8-8168-4d76-9e86-20b481ca9ead",
+            "rawLabelsOrBrands": "1998e5f2-9750-4c3b-86a1-2ccce1ebde47",
+            "rawContactName": "f54e2f78-a6fe-402a-b82a-eb90d2ebfb99",
+            "rawPhone": "a8f96ebe-a2d0-4448-bd0d-c5319559fcde",
+            "rawEmail": "85785aba-187a-4376-8071-3634e8eadc28",
+            "sourceUrl": "7e30865d-6f86-4cef-8660-c183f534f42f",
+            "rawOfferSummary": "05f7c6a6-ed73-4540-a7e0-bfe941bcab3f",
+            "rawCommentGti": "c5c521db-a2cc-46ca-bfac-732b8b075af5"
+          }
+        }
+      }
+    }
+  }
+}
